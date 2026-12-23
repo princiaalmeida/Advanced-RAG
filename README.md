@@ -1,72 +1,79 @@
 # Advanced Multimodal RAG — Document Intelligence
 
-A local Streamlit prototype for PDF ingestion, hybrid retrieval, evidence-linked document graphs, and grounded question answering. The architecture follows the supplied Advanced Multimodal RAG blueprint: ingestion/indexing and online question answering are separate logical pipelines.
+An advanced document intelligence system that combines **Retrieval-Augmented Generation (RAG), hybrid search, document structure analysis, and GraphRAG** to enable grounded question answering over PDF documents.
 
-## Implemented in this version
+The system processes documents through separate ingestion and question-answering pipelines, preserving document structure and source-level evidence to support accurate retrieval and traceable responses.
 
-- PDF parsing with PyMuPDF, page rendering, OCR fallback when Tesseract is available, and layout/heading detection.
-- Table extraction and figure cropping/description chunks, with page and bounding-box provenance.
-- Structure-aware text/table/figure chunks and parent-section chunks.
-- Sentence-Transformer embeddings when installed/configured; deterministic hashing embeddings as a lightweight fallback.
-- Local cosine vector index; optional Qdrant backend.
-- BM25 keyword retrieval and dense retrieval, combined with Reciprocal Rank Fusion.
-- Optional CrossEncoder reranking; hybrid/lexical fallback when it is unavailable.
-- Query routing, rewriting, synonym expansion and rule-based decomposition.
-- **GraphRAG prototype:** extracts candidate entities, builds a document-level co-occurrence graph, stores source chunk/page references on nodes and edges, and contributes graph-linked evidence to the retrieval fusion stage.
-- Bounded deterministic retrieval planning with a configurable maximum number of query variants.
-- Grounded Gemini answer generation when configured (Anthropic remains optional); evidence-only extractive fallback otherwise.
-- Retrieval trace, extracted chunk inspection, graph inspection and source-page evidence panels.
-- Retrieval metrics: Recall@K, MRR and nDCG@K.
+## Key Features
 
-## Important GraphRAG limitation
+### 1. Multimodal Document Ingestion
+- PDF parsing using PyMuPDF.
+- Page rendering and OCR fallback using Tesseract.
+- Layout detection and heading identification.
+- Table extraction and figure cropping.
+- Figure descriptions with page and bounding-box provenance.
+- Structure-aware chunking for text, tables, figures, and parent sections.
 
-The graph extractor is deliberately dependency-free and heuristic. Its relationships currently mean that two candidate entities co-occur in the same chunk/sentence; they are **not** verified semantic, causal or directional relationships. Every graph link retains its source chunk/page so the user can inspect the underlying evidence. For research-grade GraphRAG, replace or augment the heuristic extractor with validated LLM-based entity/relation extraction and an explicit relation schema, then evaluate graph retrieval on labelled multi-hop questions.
+### 2. Hybrid Retrieval
+- Dense retrieval using Sentence Transformers.
+- BM25-based keyword retrieval.
+- Reciprocal Rank Fusion (RRF) to combine retrieval results.
+- Optional CrossEncoder-based reranking.
+- Local cosine similarity vector search.
+- Optional Qdrant vector database integration.
 
-## Other known limitations
+### 3. GraphRAG Integration
+- Candidate entity extraction from document chunks.
+- Document-level entity co-occurrence graph construction.
+- Chunk-level and page-level provenance for graph nodes and edges.
+- Graph-linked evidence integrated into the retrieval fusion pipeline.
 
-- Figure retrieval currently searches text descriptions of extracted figures. The image embedding module is not yet wired into a separate visual vector index.
-- Query routing and decomposition are rule-based. The retrieval controller is bounded and deterministic, not an autonomous LLM agent.
-- Citation panels identify retrieved source chunks/pages. The project does not claim that citation presence alone proves factual correctness.
-- The included evaluation functions need a manually labelled benchmark question set before they can report meaningful project quality.
-- This is a local prototype, not a production deployment.
+### 4. Intelligent Query Processing
+- Query routing based on question type.
+- Query rewriting and synonym expansion.
+- Rule-based query decomposition.
+- Bounded retrieval planning with configurable query variants.
 
-## Setup (macOS / Conda, Python 3.11)
+### 5. Grounded Answer Generation
+- Gemini-powered answer generation when configured.
+- Optional Anthropic integration.
+- Evidence-only extractive fallback when an LLM provider is unavailable.
+- Source-linked answers with retrieved chunk and page references.
 
-```bash
-conda create -n advanced-rag python=3.11 -y
-conda activate advanced-rag
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install -r requirements.txt
-cp .env.example .env
-python -m streamlit run app.py
-```
+### 6. Evaluation and Observability
+- Recall@K
+- Mean Reciprocal Rank (MRR)
+- Normalized Discounted Cumulative Gain (nDCG@K)
+- Retrieval trace inspection.
+- Extracted chunk and document graph inspection.
+- Source-page evidence visualization through Streamlit.
 
-Use `python -m pip` and `python -m streamlit` so installation and execution use the same Python interpreter. The core requirements pin PyMuPDF below version 2 to prefer compatible macOS wheels.
+## System Architecture
 
-## Optional integrations
+The application separates document ingestion and indexing from online question answering.
 
-```bash
-python -m pip install -r requirements-optional.txt
-```
+**Document Ingestion Pipeline**
 
-- `GEMINI_API_KEY` enables grounded Gemini answer synthesis; set `GEMINI_MODEL` to a model available to your AI Studio free tier. Gemini is preferred when both provider keys are set.
-- `ANTHROPIC_API_KEY` is an optional alternative if Gemini is not configured.
-- `USE_CROSS_ENCODER=true` enables CrossEncoder reranking (downloads the configured model on first use).
-- `VECTOR_BACKEND=qdrant` and `QDRANT_URL` enable Qdrant.
-- OCR requires the Tesseract executable to be installed separately.
-- Docling is kept separate because of its larger dependency tree:
+PDF Upload → PDF Parsing → Layout Detection → OCR / Table / Figure Extraction → Structure-Aware Chunking → Embedding Generation → Vector & Keyword Indexing → Document Graph Construction
 
-```bash
-python -m pip install -r requirements-docling.txt
-```
+**Question Answering Pipeline**
 
-Only enable optional components in `.env` after installing their dependencies.
+User Query → Query Processing → Query Routing & Decomposition → Hybrid Retrieval → Reciprocal Rank Fusion → Optional Reranking → Graph-Linked Evidence Fusion → Grounded Answer Generation → Source Citations
 
-## Data and privacy
+## Technology Stack
 
-Uploaded PDFs, extracted page images, indexes, SQLite metadata and generated graph JSON are stored under `data/`. This source archive intentionally excludes runtime uploads and generated indexes. Do not commit `.env` or confidential documents to version control.
-
-## Suggested evaluation
-
-Create a fixed set of questions with expected answers and supporting chunk IDs. Include exact lookups, numerical/table questions, figure interpretation, cross-section comparisons, multi-hop questions and unanswerable questions. Compare dense-only, BM25, hybrid, hybrid+reranking and hybrid+graph retrieval using the same questions. The reference architecture recommends Recall@K, Precision@K, MRR, nDCG, faithfulness, context precision/recall, latency and cost.
-# Advanced-RAG
+| Component | Technologies |
+|---|---|
+| Programming Language | Python 3.11 |
+| Frontend | Streamlit |
+| PDF Processing | PyMuPDF |
+| OCR | Tesseract |
+| Embeddings | Sentence Transformers |
+| Vector Search | Local Cosine Similarity, Optional Qdrant |
+| Keyword Search | BM25 |
+| Retrieval Fusion | Reciprocal Rank Fusion |
+| Reranking | CrossEncoder |
+| Knowledge Graph | Document-Level Entity Co-occurrence Graph |
+| LLM Integration | Google Gemini, Optional Anthropic |
+| Storage | SQLite, JSON, NumPy |
+| Evaluation | Recall@K, MRR, nDCG@K |
