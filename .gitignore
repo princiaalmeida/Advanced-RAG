@@ -1,0 +1,15 @@
+
+.env
+.env.example
+__pycache__/
+*.py[cod]
+.DS_Store
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.DS_Store
+*.sqlite3
+*.npy
+.env.example
